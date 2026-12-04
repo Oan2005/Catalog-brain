@@ -1,0 +1,26 @@
+# The API against a hosted Supabase project instead of the local Postgres container.
+#   1. Run supabase/setup.sql once in the Supabase SQL editor.
+#   2. cp .env.supabase.example .env.supabase and fill it in.
+#   3. docker compose -f docker-compose.supabase.yml up --build
+services:
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  migrate:
+    build: .
+    env_file: .env.supabase
+    command: alembic upgrade head
+
+  api:
+    build: .
+    env_file: .env.supabase
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports: ["8000:8000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+
+  # Week 3: add a `worker` service here (ARQ), same env_file.
